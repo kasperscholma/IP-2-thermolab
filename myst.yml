@@ -7,7 +7,7 @@ project:
   # keywords: []
   authors: 
     - name: Kasper Scholma
-    - name: Thijs
+    - name: Olivier Mos
 
   github: https://github.com/kasperscholma/IP-2-thermolab
   plugins:
