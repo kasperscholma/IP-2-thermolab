@@ -224,7 +224,14 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 def temperature(particles) -> float:
     temp = 0.0 
     ### YOUR CODE HERE ###
+    f = 2 #2 dimenties
+    kb = 1.380649e-23 #kB
+    v = np.sqrt(p.v[1]**2 + p.v[0]**2) #snelheidsvectoren bij elkaar opgeteld
+    m = p.m #massa deeltje
+    temp = m*v**2 / (f*kb) #omgeschreven formule
     return temp
+
+print(f"De temperatuur is {temperature(particles)} Kelvin.")
 ```
 
 <!-- #region tags=[] -->
@@ -247,12 +254,14 @@ for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
     ### YOUR CODE HERE ###
+    temperatures[i]=temperature(particles)
 
 plt.figure()
 plt.xlabel('Time')
 plt.ylabel('Temperature')
 # plotten van tijd tegen temperatuur
 ### YOUR CODE HERE ###
+plt.plot(times, temperatures, "k-.")
 plt.show()
 ```
 
@@ -348,6 +357,11 @@ pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
 ### YOUR CODE HERE ###
+N = 100
+create_particles(particles)
+for i in range(N):
+    take_time_step(particles)
+    pressures[i] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -377,7 +391,27 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+N = 400
+BOX_SIZE_0 = 50
 
+particles=[]
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.xlabel("Time [step]")
+plt.ylabel("Pressure [a.u.]")
+plt.plot(times, pressures, "-r")
+plt.show()
+
+
+BOX_SIZE_0 = 10
+N = 40
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -426,7 +460,18 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
 
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +482,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Doordat de ingevoerde waarden aan het begin van de simulatie waarschijnlijk niet in SI-eenheden staan en het een 2D model is, wat een echte fietsband natuurlijk niet is.
 ```
 
 
@@ -449,7 +494,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Pressures is afhankelijk van pressure en wordt elke stap opnieuw berekend dus voortschrijdend, exponentieel omdat de druk steeds met $1 - \alpha$ wordt vermenigvuldigd waardoor het exponentieel wordt, en gemiddelde omdat de metingen van verschillende druk worden gecombineerd.
 ```
 
 
@@ -480,6 +525,10 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 
 ```python
 ### YOUR CODE HERE ###
+def tot_druk(particles):
+    return (p.m * N * V_0**2)/(BOX_SIZE_0**2 * 2)
+print(f"Theoretische druk: {tot_druk(particles)}")
+print(f"Gemeten druk: {np.mean(pressures)}")
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +541,26 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+$$
+P = \frac{\Delta p}{A\Delta t} = \frac{2mv_x}{A\Delta t}
+$$ 
+met $\Delta t = \frac{2l}{v_x}$
+
+$$
+    \left< P \right> = \sum_{i=1}^N \frac{2m_iv_{x,i}}{A\Delta t} = \sum_{i=1}^{N} \frac{2mv_{x,i}}{A (2l/v_{x,i})} = \frac{m}{V} \sum_{i=1}^{N} v_{x,i}^2 = \frac{mN}{V} \left< v_x^2\right>
+$$
+en omdat $\left< v_x^2 \right> = \left< v_y^2 \right> = \left< v_z^2 \right>$ en $ v^2 = v_x^2 + v_y^2 + v_z^2$ geldt:
+$$ \left< v_x^2 \right> = \frac{v^2}{3} $$
+dus: 
+$$ \left< P \right> = \frac{mN}{V} \frac{\left< v^2\right>}{3} $$
+voor het mechanische model. Voor het thermodynamische gebruik ik de ideale gas wet:
+$$ P = \frac{Nk_BT}{V} $$
+gelijkstellen geeft:
+$$ \frac{mN}{V} \frac{\left< v^2\right>}{3} = \frac{Nk_BT}{V} $$
+$$ m\left< v^2\right> = 3k_BT $$
+$$ \frac{1}{2} m\left< v^2\right> = \frac{3}{2}k_BT $$
+
+Dus $3k_B/2$ verbindt kinetische energie van een deeltje met de temperatuur.
 ```
 
 
@@ -520,12 +587,6 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 
 ```python
 ### YOUR CODE HERE ###
-```
-
-```python
-
-
-
 ```
 
 ```python
