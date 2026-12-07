@@ -452,4 +452,4 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 
 ```python
 
-```
+``` 
