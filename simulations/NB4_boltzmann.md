@@ -160,12 +160,15 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 ```
 
 ```python tags=["NB4_uniform_particles"]
-# jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     ### YOUR CODE HERE ###
+    for i in range(N):
+        vy = np.random.uniform(-V_0, V_0)
+        vx = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vy**2)        
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -175,12 +178,38 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+N = 100 #aantal deeltjes
+def calculate_num_steps():
+    T = 2 * BOX_SIZE_0/V_0
+    return int(T/DT)
+steps = calculate_num_steps()
 
-#def calculate_num_steps():
-#    return ...
+particles = []
+for i in range(N):
+    create_uniform_particles(particles)
 
-### YOUR CODE HERE ###
+E_kin_x = []
+E_kin_y = []
+times = []
+
+for i in range(steps):
+    Ex = 0
+    Ey = 0
+    for p in particles:
+        Ex += 0.5 * p.m * p.v[0]**2
+        Ey += 0.5 * p.m * p.v[1]**2
+    E_kin_x.append(Ex)
+    E_kin_y.append(Ey)
+    times.append(i * DT)
+
+    take_time_step(particles)
+
+plt.figure()
+plt.plot(times, E_kin_x, label="EK x")
+plt.plot(times, E_kin_y, label="EK y")
+plt.xlabel("$T$ (s)")
+plt.ylabel("$E_k$ (J)")
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -197,6 +226,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
+num_steps = 100
 
 create_uniform_particles(particles)
 for i in range(num_steps):
@@ -212,7 +242,6 @@ plt.ylabel('Count')
 plt.hist(speeds, bins=10, fill='True', density=True)
 
 plt.show()
-
 ```
 
 ### Voldoende statistiek
@@ -349,6 +378,7 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 
 ```python tags=["NB4_maxwell2d"]
 # Jouw antwoord
+k = 1.3806503e-23
 
 particles = []
 num_bins = 20
@@ -371,6 +401,17 @@ norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
 ### YOUR CODE HERE ###
+    return p.m*v/(k*a) *np.exp(-p.m*v**2/(2*k*a))
+
+bin_centers = 0.5 * (bins[:-1] + bins[1:])
+
+var, cov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=1e22, bounds=(1e10, 1e30))
+a_fit = var[0]
+
+print(f"De temperatuur is {a_fit:.3e}")
+plt.stairs(norm_counts, bins, fill=True)
+plt.plot(bin_centers, maxwell2d(bin_centers, a_fit))
+plt.show()
 ```
 
 ```{exercise}
@@ -378,6 +419,26 @@ def maxwell2d(v,a):
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
 
+```python
+#Uit de vorige notebook:
+def temperature(particles) -> float:
+    f = 2 #Voor 2 dimenties
+    kb = 1.380649e-23
+    v = V_0
+    m = p.m
+    temp = m*v**2 / (f*kb)
+    return temp
+    
+print(f"De temperatuur is {temperature(particles):.3e} Kelvin.")
+print(f"Dus de temperatuur van de verdeling verschilt {a_fit-temperature(particles):.3e} Kelvin van de verwachte waarde.")
+
+a_error = np.sqrt(*cov)
+
+if a_fit-temperature(particles) <= a_error:
+    print("En het verschil valt binnen de errors")
+else:
+    print("En het verschil valt buiten de errors")
+```
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
@@ -389,6 +450,6 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Bedenk zelf een interessante uitbreiding.
 ```
 
-```python tags=["NB4_excellent"]
+```python
 
-```
+``` 
